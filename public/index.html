@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#153c33">
+  <title>研具预约 · 共享器材预约台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <div id="login-screen" class="login-screen">
+    <section class="login-intro" aria-labelledby="product-title">
+      <div class="identity"><span class="identity-mark" aria-hidden="true"></span> 研具预约</div>
+      <div class="intro-copy">
+        <h1 id="product-title">小组共享<br>器材预约台</h1>
+        <p>查找器材、选择空闲时段，并集中查看预约和维护安排。</p>
+      </div>
+      <div class="intro-schedule" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </section>
+    <main class="login-panel" id="login-content">
+      <form id="login-form" class="login-form">
+        <h2>登录预约台</h2>
+        <label for="username">用户名</label>
+        <input id="username" name="username" autocomplete="username" required maxlength="40" autofocus>
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="button primary">登录</button>
+        <div id="demo-accounts" class="demo-accounts" hidden>
+          <p>演示账号</p>
+          <div class="button-row" id="demo-buttons"></div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="identity"><span class="identity-mark" aria-hidden="true"></span> 研具预约</div>
+      <nav aria-label="应用导航">
+        <button type="button" data-view="schedule"><span class="nav-icon calendar-icon" aria-hidden="true"></span>预约日程</button>
+        <button type="button" data-view="mine"><span class="nav-icon list-icon" aria-hidden="true"></span>我的预约</button>
+        <button type="button" data-view="admin" id="admin-navigation" hidden><span class="nav-icon admin-icon" aria-hidden="true"></span>器材管理</button>
+      </nav>
+      <div class="account">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <div class="account-name"><strong id="account-name"></strong><span id="account-role"></span></div>
+        <button id="logout" type="button" class="logout">退出</button>
+      </div>
+    </aside>
+
+    <main id="main-content" tabindex="-1">
+      <header class="page-header">
+        <div><h1 id="page-title"></h1><p id="page-subtitle"></p></div>
+        <div id="page-actions" class="button-row"></div>
+      </header>
+      <p id="notification" class="notification" role="status" hidden></p>
+      <section id="content" aria-labelledby="page-title" aria-busy="false"></section>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <header class="dialog-header">
+        <h2 id="editor-title"></h2>
+        <button type="button" id="close-editor" class="button icon" aria-label="关闭窗口">×</button>
+      </header>
+      <div id="editor-fields" class="editor-fields"></div>
+      <p id="editor-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-editor" class="button secondary">取消</button>
+        <button type="submit" id="submit-editor" class="button primary"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
