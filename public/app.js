@@ -29,7 +29,14 @@ function chinaNow() {
 function changeDay(date, amount) {
   const day = new Date(`${date}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + amount);
-  return day.toISOString().slice(0, 10);
+  const next = day.toISOString().slice(0, 10);
+  return validDay(next) ? next : date;
+}
+
+function validDay(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(`${value}T`);
 }
 
 function isWorkday(date) {
@@ -158,7 +165,7 @@ async function refresh() {
 }
 
 function showDate(date) {
-  if (!date || state.date === date) return;
+  if (!validDay(date) || state.date === date) return;
   state.date = date;
   notify('');
   refresh();
@@ -176,9 +183,16 @@ function renderSchedule(equipment, schedule, date) {
   const next = button('›', () => showDate(changeDay(date, 1)), 'icon');
   previous.setAttribute('aria-label', '前一天');
   next.setAttribute('aria-label', '后一天');
-  const dateInput = element('input', { type: 'date', value: date });
+  const dateInput = element('input', { type: 'date', value: date, min: '0001-01-01', max: '9999-12-31' });
   dateInput.setAttribute('aria-label', '选择预约日期');
-  dateInput.onchange = () => showDate(dateInput.value);
+  dateInput.onchange = () => {
+    if (!validDay(dateInput.value)) {
+      dateInput.value = date;
+      notify('请输入有效的预约日期。', true);
+      return;
+    }
+    showDate(dateInput.value);
+  };
   const scroll = element('div', { className: 'schedule-scroll', tabIndex: 0 });
   scroll.setAttribute('role', 'region');
   scroll.setAttribute('aria-label', '器材半小时日程，可横向滚动');
@@ -317,7 +331,8 @@ function openEditor(title, submitLabel, fields, action) {
 function openTimeEditor(equipment, date, initialStart, records = []) {
   const isMaintenance = !initialStart;
   const dateInput = element('input', {
-    id: 'interval-date', type: 'date', value: date, min: chinaNow().slice(0, 10), required: true, disabled: !isMaintenance,
+    id: 'interval-date', type: 'date', value: date, min: chinaNow().slice(0, 10), max: '9999-12-31',
+    required: true, disabled: !isMaintenance,
   });
   if (dateInput.value < dateInput.min) dateInput.value = dateInput.min;
   const startInput = selectMenu('interval-start', []);
@@ -325,7 +340,7 @@ function openTimeEditor(equipment, date, initialStart, records = []) {
   startInput.required = true;
   endInput.required = true;
   const reason = element('textarea', {
-    id: 'interval-reason', rows: 3, maxLength: 250, required: isMaintenance,
+    id: 'interval-reason', rows: 3, maxLength: 200, required: isMaintenance,
   });
 
   function updateEnd() {

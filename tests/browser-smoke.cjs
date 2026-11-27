@@ -52,10 +52,18 @@ async function smoke() {
   try {
     await page.goto(base);
     await button('成员').waitFor();
+    assert.equal(await page.locator('#login-form').getAttribute('method'), 'post');
     await screenshot('login');
     await button('成员').click();
     await page.getByRole('heading', { name: '预约日程', exact: true }).waitFor();
     const date = page.getByLabel('选择预约日期');
+    const currentDate = await date.inputValue();
+    await date.evaluate((input) => {
+      input.value = '10000-01-01';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await date.inputValue(), currentDate);
+    await page.getByText('请输入有效的预约日期。', { exact: true }).waitFor();
     await date.fill(saturday);
     await page.getByText('周末暂停预约，请选择工作日。', { exact: true }).waitFor();
     assert.equal(await page.locator('.slot.is-free').count(), 0);
@@ -70,6 +78,7 @@ async function smoke() {
     await button('预约数字示波器 09:00–09:30').click();
     assert.equal(await page.getByLabel('开始', { exact: true }).inputValue(), '09:00');
     await page.getByLabel('结束', { exact: true }).selectOption('10:00');
+    assert.equal(await page.getByLabel('预约备注（可选）').getAttribute('maxlength'), '200');
     await page.getByLabel('预约备注（可选）').fill('测量传感器输出');
     await button('确认预约').click();
     await page.getByText('预约成功。', { exact: true }).waitFor();
