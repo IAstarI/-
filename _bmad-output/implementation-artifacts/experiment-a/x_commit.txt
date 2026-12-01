@@ -1,0 +1,7 @@
+commit 27f15b66a44d920e529b55cb5d1aaada658d20d1
+Author:     IAstarI <2694200151@qq.com>
+AuthorDate: Tue Dec 1 23:49:42 2026 +0800
+Commit:     IAstarI <2694200151@qq.com>
+CommitDate: Tue Dec 1 23:49:42 2026 +0800
+
+    feat: enforce booking cancellation policy

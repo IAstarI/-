@@ -1,0 +1,107 @@
+{
+  "candidate": "x_final.py",
+  "passed": 10,
+  "total": 10,
+  "cases": [
+    {
+      "case": "owner_success",
+      "passed": true,
+      "expected": "cancelled",
+      "actual": "cancelled",
+      "expected_status": "cancelled",
+      "actual_status": "cancelled",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "unknown_id",
+      "passed": true,
+      "expected": "missing",
+      "actual": "missing",
+      "expected_status": null,
+      "actual_status": null,
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "wrong_kind",
+      "passed": true,
+      "expected": "missing",
+      "actual": "missing",
+      "expected_status": "confirmed",
+      "actual_status": "confirmed",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "different_owner",
+      "passed": true,
+      "expected": "forbidden",
+      "actual": "forbidden",
+      "expected_status": "confirmed",
+      "actual_status": "confirmed",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "role_does_not_bypass_owner",
+      "passed": true,
+      "expected": "forbidden",
+      "actual": "forbidden",
+      "expected_status": "confirmed",
+      "actual_status": "confirmed",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "already_cancelled",
+      "passed": true,
+      "expected": "conflict",
+      "actual": "conflict",
+      "expected_status": "cancelled",
+      "actual_status": "cancelled",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "starts_now",
+      "passed": true,
+      "expected": "conflict",
+      "actual": "conflict",
+      "expected_status": "confirmed",
+      "actual_status": "confirmed",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "already_started",
+      "passed": true,
+      "expected": "conflict",
+      "actual": "conflict",
+      "expected_status": "confirmed",
+      "actual_status": "confirmed",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "owner_check_precedes_state",
+      "passed": true,
+      "expected": "forbidden",
+      "actual": "forbidden",
+      "expected_status": "cancelled",
+      "actual_status": "cancelled",
+      "transaction_intact": true,
+      "rollback_status": null
+    },
+    {
+      "case": "transaction_rollback",
+      "passed": true,
+      "expected": "cancelled",
+      "actual": "cancelled",
+      "expected_status": "cancelled",
+      "actual_status": "cancelled",
+      "transaction_intact": true,
+      "rollback_status": "confirmed"
+    }
+  ]
+}

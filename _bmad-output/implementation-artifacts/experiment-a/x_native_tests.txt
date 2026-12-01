@@ -1,0 +1,14 @@
+test_admin_can_cancel_own_booking (test_x_final.CancelBookingTests.test_admin_can_cancel_own_booking) ... ok
+test_committed_cancel_releases_occupancy_and_cannot_repeat (test_x_final.CancelBookingTests.test_committed_cancel_releases_occupancy_and_cannot_repeat) ... ok
+test_maintenance_masks_ownership_and_conflict (test_x_final.CancelBookingTests.test_maintenance_masks_ownership_and_conflict) ... ok
+test_missing_in_empty_baseline (test_x_final.CancelBookingTests.test_missing_in_empty_baseline) ... ok
+test_missing_leaves_existing_rows_untouched (test_x_final.CancelBookingTests.test_missing_leaves_existing_rows_untouched) ... ok
+test_only_status_changes_and_rollback_restores_row (test_x_final.CancelBookingTests.test_only_status_changes_and_rollback_restores_row) ... ok
+test_owner_cannot_cancel_at_or_after_start (test_x_final.CancelBookingTests.test_owner_cannot_cancel_at_or_after_start) ... ok
+test_owner_cannot_cancel_cancelled_booking (test_x_final.CancelBookingTests.test_owner_cannot_cancel_cancelled_booking) ... ok
+test_ownership_masks_conflict_for_members_and_admins (test_x_final.CancelBookingTests.test_ownership_masks_conflict_for_members_and_admins) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK

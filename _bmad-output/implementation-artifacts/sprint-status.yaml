@@ -3,19 +3,19 @@ last_updated: 2026-12-01
 workflow: draft → in-progress → review → done
 development_status:
   # Sprint 1
-  epic-1: in-progress
-  1-1-sign-in-and-out: in-progress
-  1-2-find-equipment: in-progress
-  1-3-read-day-schedule: in-progress
-  1-4-resume-session: in-progress
-  epic-2: in-progress
-  2-1-create-booking: in-progress
-  2-2-list-own-bookings: in-progress
-  2-3-cancel-booking: in-progress
-  2-4-prevent-overlaps: in-progress
+  epic-1: review
+  1-1-sign-in-and-out: review
+  1-2-find-equipment: review
+  1-3-read-day-schedule: review
+  1-4-resume-session: review
+  epic-2: review
+  2-1-create-booking: review
+  2-2-list-own-bookings: review
+  2-3-cancel-booking: review
+  2-4-prevent-overlaps: review
   # Sprint 2
-  epic-3: in-progress
-  3-1-manage-equipment-and-events: in-progress
-  3-2-change-equipment-availability: in-progress
-  3-3-schedule-maintenance: in-progress
-  3-4-cancel-maintenance: in-progress
+  epic-3: review
+  3-1-manage-equipment-and-events: review
+  3-2-change-equipment-availability: review
+  3-3-schedule-maintenance: review
+  3-4-cancel-maintenance: review

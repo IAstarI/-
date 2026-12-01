@@ -1,0 +1,133 @@
+{
+  "range": "9c930a9..HEAD",
+  "commit_count": 2,
+  "merge_count": 0,
+  "merges_measured": 0,
+  "commits": [
+    {
+      "sha": "c5dd68db06c12750945ce93892fa7321026881de",
+      "subject": "Apply independent validation and login review findings",
+      "stories": [],
+      "is_merge": false
+    },
+    {
+      "sha": "09ffd280743809d1f7f2ef630bf1a79854899f44",
+      "subject": "Implement equipment scheduling, access control and verification",
+      "stories": [],
+      "is_merge": false
+    }
+  ],
+  "files": [
+    {
+      "path": "_bmad-output/planning-artifacts/PRD.md",
+      "added": 2,
+      "deleted": 2,
+      "net": 0,
+      "commit_count": 2,
+      "binary_revisions": 0
+    },
+    {
+      "path": "booking_policy.py",
+      "added": 24,
+      "deleted": 1,
+      "net": 23,
+      "commit_count": 2,
+      "binary_revisions": 0
+    },
+    {
+      "path": "public/app.js",
+      "added": 507,
+      "deleted": 6,
+      "net": 501,
+      "commit_count": 2,
+      "binary_revisions": 0
+    },
+    {
+      "path": "public/index.html",
+      "added": 85,
+      "deleted": 1,
+      "net": 84,
+      "commit_count": 2,
+      "binary_revisions": 0
+    },
+    {
+      "path": "tests/browser-smoke.cjs",
+      "added": 144,
+      "deleted": 0,
+      "net": 144,
+      "commit_count": 2,
+      "binary_revisions": 0
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/sprint-status.yaml",
+      "added": 20,
+      "deleted": 16,
+      "net": 4,
+      "commit_count": 1,
+      "binary_revisions": 0
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/stories/2-1.md",
+      "added": 2,
+      "deleted": 2,
+      "net": 0,
+      "commit_count": 1,
+      "binary_revisions": 0
+    },
+    {
+      "path": "_bmad-output/planning-artifacts/product-brief.md",
+      "added": 1,
+      "deleted": 1,
+      "net": 0,
+      "commit_count": 1,
+      "binary_revisions": 0
+    },
+    {
+      "path": "app.py",
+      "added": 496,
+      "deleted": 0,
+      "net": 496,
+      "commit_count": 1,
+      "binary_revisions": 0
+    },
+    {
+      "path": "db.py",
+      "added": 165,
+      "deleted": 0,
+      "net": 165,
+      "commit_count": 1,
+      "binary_revisions": 0
+    },
+    {
+      "path": "public/styles.css",
+      "added": 180,
+      "deleted": 0,
+      "net": 180,
+      "commit_count": 1,
+      "binary_revisions": 0
+    },
+    {
+      "path": "tests/test_app.py",
+      "added": 220,
+      "deleted": 0,
+      "net": 220,
+      "commit_count": 1,
+      "binary_revisions": 0
+    }
+  ],
+  "merge_files": [],
+  "stories_supplied": [
+    "1-1",
+    "1-2",
+    "1-3",
+    "1-4",
+    "2-1",
+    "2-2",
+    "2-3",
+    "2-4",
+    "3-1",
+    "3-2",
+    "3-3",
+    "3-4"
+  ]
+}
