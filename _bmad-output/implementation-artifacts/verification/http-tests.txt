@@ -3,12 +3,13 @@ test_concurrent_same_slot_has_one_confirmed_booking (test_app.BookingHTTPTests.t
 test_conflicts_use_half_open_intervals_for_booking_and_maintenance (test_app.BookingHTTPTests.test_conflicts_use_half_open_intervals_for_booking_and_maintenance) ... ok
 test_equipment_lifecycle_and_maintenance_cancellation (test_app.BookingHTTPTests.test_equipment_lifecycle_and_maintenance_cancellation) ... ok
 test_invalid_intervals_and_equipment_are_rejected (test_app.BookingHTTPTests.test_invalid_intervals_and_equipment_are_rejected) ... ok
+test_maintenance_requires_bounded_reason_and_valid_schedule (test_app.BookingHTTPTests.test_maintenance_requires_bounded_reason_and_valid_schedule) ... ok
 test_member_cannot_manage_equipment_or_see_all_bookings (test_app.BookingHTTPTests.test_member_cannot_manage_equipment_or_see_all_bookings) ... ok
 test_only_owner_can_cancel_and_slot_can_be_booked_again (test_app.BookingHTTPTests.test_only_owner_can_cancel_and_slot_can_be_booked_again) ... ok
 test_schedule_redacts_other_users_and_returns_only_requested_day (test_app.BookingHTTPTests.test_schedule_redacts_other_users_and_returns_only_requested_day) ... ok
 test_non_demo_database_persists_and_rejects_demo_reuse (test_app.InitializationTests.test_non_demo_database_persists_and_rejects_demo_reuse) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 10.200s
+Ran 10 tests in 15.069s
 
 OK

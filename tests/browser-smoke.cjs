@@ -56,6 +56,11 @@ async function smoke() {
     await screenshot('login');
     await button('成员').click();
     await page.getByRole('heading', { name: '预约日程', exact: true }).waitFor();
+    const account = await page.locator('#account-name').textContent();
+    assert.ok(account);
+    await page.reload();
+    await page.getByRole('heading', { name: '预约日程', exact: true }).waitFor();
+    assert.equal(await page.locator('#account-name').textContent(), account);
     const date = page.getByLabel('选择预约日期');
     const currentDate = await date.inputValue();
     await date.evaluate((input) => {
@@ -71,10 +76,18 @@ async function smoke() {
     await date.fill(weekday);
     await page.locator('.slot.is-free').first().waitFor();
     const search = page.getByLabel('搜索器材');
+    const category = page.getByLabel('器材类别');
+    const initialNames = await page.locator('.equipment-label strong').allTextContents();
     await search.fill('B205');
-    await page.getByText('数字示波器', { exact: true }).waitFor();
-    assert.equal(await page.getByText('倒置荧光显微镜', { exact: true }).count(), 0);
+    assert.deepEqual(await page.locator('.equipment-label strong').allTextContents(), ['数字示波器']);
+    await category.selectOption('光学成像');
+    await page.getByText('没有符合条件的器材。', { exact: true }).waitFor();
+    await category.selectOption('电子测量');
+    await search.fill('示波');
+    assert.deepEqual(await page.locator('.equipment-label strong').allTextContents(), ['数字示波器']);
     await search.fill('');
+    await category.selectOption('');
+    assert.deepEqual(await page.locator('.equipment-label strong').allTextContents(), initialNames);
     await button('预约数字示波器 09:00–09:30').click();
     assert.equal(await page.getByLabel('开始', { exact: true }).inputValue(), '09:00');
     await page.getByLabel('结束', { exact: true }).selectOption('10:00');
