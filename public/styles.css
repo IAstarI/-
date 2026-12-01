@@ -107,6 +107,7 @@ label { font-size: 14px; font-weight: 650; }
 .legend .is-maintenance::before { background: #f9e0bd; border-color: #d5ab77; }
 .legend .is-past::before { background: #e9eee9; border-color: #c7d3c9; }
 .schedule-scroll { overflow-x: auto; }
+.schedule-scroll[inert] { opacity: .55; }
 .schedule-grid { display: grid; grid-template-columns: 176px repeat(18, minmax(30px, 1fr)); min-width: 760px; border-top: 1px solid var(--line); }
 .time-head, .equipment-head { padding: 12px 10px; border-bottom: 1px solid var(--line); color: var(--muted); background: #f4f7f3; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .time-head { grid-column: span 2; border-left: 1px solid var(--line); }

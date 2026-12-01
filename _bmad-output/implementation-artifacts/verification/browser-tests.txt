@@ -53,3 +53,42 @@
 127.0.0.1 - - [01/Dec/2026 23:59:06] "GET /api/schedule?date=2026-12-07 HTTP/1.1" 200 -
 127.0.0.1 - - [01/Dec/2026 23:59:06] "GET /api/equipment HTTP/1.1" 200 -
 PASS Edge E2E: user booking/cancellation, date/filter/weekend, admin equipment and maintenance, mobile width
+
+2026-12-02 01:34  停用器材日程修复后的浏览器回归（北京时间）
+Windows，Python 3.11.9，SQLite 3.45.1，Node.js v24.22.1，Playwright 1.62.1，Microsoft Edge 158.0.4370.45。
+从仓库根目录执行 node tests/browser-smoke.cjs，使用本机运行时提供的 Node、Playwright 模块及已安装的 Edge。对应 PowerShell 配置如下。
+$nodeRoot = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\node'
+$env:BOOKING_PLAYWRIGHT_MODULE = Join-Path $nodeRoot 'node_modules\playwright'
+$env:BOOKING_BROWSER_EXECUTABLE = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+& (Join-Path $nodeRoot 'bin\node.exe') tests/browser-smoke.cjs
+输出末行（退出码 0）
+PASS Edge E2E: user booking/cancellation, date/filter/weekend, admin equipment and maintenance, mobile width
+
+2026-12-02  抢订刷新、维护选时与备注长度回归
+执行方为 Codex。Windows，Edge 158.0.4370.45，Node.js 24.22.1，Playwright 1.62.1，Python 3.12.14，SQLite 3.53.1。
+沿用上一节的 Node、Playwright 和 Edge 路径；本轮明确指定服务使用的 Python，在临时演示库执行：
+$env:BOOKING_TEST_PYTHON = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
+& (Join-Path $nodeRoot 'bin\node.exe') tests/browser-smoke.cjs
+
+在隔离临时副本中，加载 Git 5f2059d 的 public/app.js 并运行新测试，进程退出码 1。
+首次新增断言失败：旧表单未保留键入的全部 201 个“🔬”。
+
+工作区修复后的完整脚本退出码 0。以下为各段通过消息：
+PASS Edge E2E: user booking/cancellation, date/filter/weekend, admin equipment and maintenance, mobile width
+PASS booking contention: 201, 409, occupied slot refreshed, adjacent rebooking 201
+PASS booking notes: 201 Unicode code points blocked before POST; 200 plus surrounding spaces saved intact
+PASS maintenance: bookings and maintenance filtered on open/date change; read failure retried; late response ignored; adjacent 13:30–14:00 created
+PASS maintenance reasons: 201 code points rejected; 200 plus surrounding spaces saved intact
+PASS maintenance contention: fresh 15:00 booking wins, 409; schedule retry displays the occupied slot on the submitted date
+
+另行用两个独立成员会话复核了预约冲突后的读取失败。甲预订示波器 11:00–11:30（201）。
+乙同档提交收到 409 后，浏览器测试令首次日程读取返回 503，旧网格清空且冲突提示保留。
+乙点击重新加载后页面仍为提交日期，11:00–11:30 显示占用，11:30–12:00 可以选择。
+
+2026-12-02  D-031  成员在慢响应下切换预约日期
+执行方为 Codex。使用上文的 Edge、Playwright 和独立临时演示库，运行 node tests/browser-smoke.cjs。
+修复前：新增 verifySlowScheduleDayChange 等待目标日期的 GET，点击仍显示的旧格即打开表单，断言 “mouse opened a slot from the old date” 失败，脚本退出 1。
+修复后：切换日期期间旧格可见；鼠标与 Enter 均无法打开旧档。目标日首次读取返回 503，重试后打开的表单日期为 2027-01-05。提交示波器 10:00–10:30 返回 201，分别读取两个日期的日程核对同一预约编号。全套浏览器回归七段 PASS，退出 0。
+PASS slow date change: retained grid blocked mouse and keyboard, 503 retried; 201 booking #5 saved on 2027-01-05, absent on 2026-12-14
+另在临时库连续点两次“后一天”，从 2027-01-11 切至 01-12 再到 01-13，同时暂缓后两天的读取。先让 01-12 返回 503，界面仍选中 01-13，旧网格保持禁用。放行 01-13 的响应后选档，预约表单显示 01-13。

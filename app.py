@@ -383,8 +383,9 @@ class BookingHandler(BaseHTTPRequestHandler):
         day = validate_day(query.get("date", [None])[0])
         rows = connection.execute(
             EVENT_FIELDS + "WHERE events.status = 'confirmed' AND events.start >= ? AND events.start < ? "
+                           "AND (equipment.active = 1 OR ? = 'admin') "
                            "ORDER BY events.start, events.equipment_id, events.id",
-            (f"{day}T00:00", f"{day}T24:00"),
+            (f"{day}T00:00", f"{day}T24:00", user["role"]),
         )
         self.send_json(HTTPStatus.OK, [event_payload(row, user, schedule=True) for row in rows])
 

@@ -13,3 +13,77 @@ test_non_demo_database_persists_and_rejects_demo_reuse (test_app.InitializationT
 Ran 10 tests in 15.069s
 
 OK
+
+2026-12-02  停用器材历史日程与可选预约备注回归
+Windows，Python 3.11.9，SQLite 3.45.1。本轮使用临时磁盘数据库和本机 HTTP。
+
+修复前单测
+python -B -X utf8 -m unittest discover -s tests -k archived_equipment -v
+test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history (test_app.BookingHTTPTests.test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history) ... FAIL
+预约创建返回 201；测试时钟设为预约日 10:31，管理员停用器材返回 200。
+失败断言：成员查询当天日程应得到 (200, [])，实得 200 及一条 id=4、equipment_id=4、status=confirmed 的预约（2026-12-09 10:00–10:30）。
+Ran 1 test in 1.064s
+FAILED (failures=1)
+
+修复后全套测试
+python -B -X utf8 -m unittest discover -s tests -v
+test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history (test_app.BookingHTTPTests.test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history) ... ok
+test_authentication_cookie_logout_and_origin (test_app.BookingHTTPTests.test_authentication_cookie_logout_and_origin) ... ok
+test_booking_reason_is_optional_and_limited_after_trimming (test_app.BookingHTTPTests.test_booking_reason_is_optional_and_limited_after_trimming) ... ok
+test_concurrent_same_slot_has_one_confirmed_booking (test_app.BookingHTTPTests.test_concurrent_same_slot_has_one_confirmed_booking) ... ok
+test_conflicts_use_half_open_intervals_for_booking_and_maintenance (test_app.BookingHTTPTests.test_conflicts_use_half_open_intervals_for_booking_and_maintenance) ... ok
+test_equipment_lifecycle_and_maintenance_cancellation (test_app.BookingHTTPTests.test_equipment_lifecycle_and_maintenance_cancellation) ... ok
+test_invalid_intervals_and_equipment_are_rejected (test_app.BookingHTTPTests.test_invalid_intervals_and_equipment_are_rejected) ... ok
+test_maintenance_requires_bounded_reason_and_valid_schedule (test_app.BookingHTTPTests.test_maintenance_requires_bounded_reason_and_valid_schedule) ... ok
+test_member_cannot_manage_equipment_or_see_all_bookings (test_app.BookingHTTPTests.test_member_cannot_manage_equipment_or_see_all_bookings) ... ok
+test_only_owner_can_cancel_and_slot_can_be_booked_again (test_app.BookingHTTPTests.test_only_owner_can_cancel_and_slot_can_be_booked_again) ... ok
+test_schedule_redacts_other_users_and_returns_only_requested_day (test_app.BookingHTTPTests.test_schedule_redacts_other_users_and_returns_only_requested_day) ... ok
+test_non_demo_database_persists_and_rejects_demo_reuse (test_app.InitializationTests.test_non_demo_database_persists_and_rejects_demo_reuse) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 14.720s
+
+OK
+
+2026-12-02  五项预约规则专项复核与全套回归
+环境：Windows，Python 3.11.9，SQLite 3.45.1，临时磁盘数据库与本机 HTTP 服务。
+本轮加强了原维护撤销用例，登记人与撤销人各有独立的管理员账号。
+
+python -B -X utf8 -m unittest discover -s tests -v -k conflicts_use_half_open -k concurrent_same_slot -k archived_equipment -k equipment_lifecycle -k only_owner_can_cancel
+test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history (test_app.BookingHTTPTests.test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history) ... ok
+test_concurrent_same_slot_has_one_confirmed_booking (test_app.BookingHTTPTests.test_concurrent_same_slot_has_one_confirmed_booking) ... ok
+test_conflicts_use_half_open_intervals_for_booking_and_maintenance (test_app.BookingHTTPTests.test_conflicts_use_half_open_intervals_for_booking_and_maintenance) ... ok
+test_equipment_lifecycle_and_maintenance_cancellation (test_app.BookingHTTPTests.test_equipment_lifecycle_and_maintenance_cancellation) ... ok
+test_only_owner_can_cancel_and_slot_can_be_booked_again (test_app.BookingHTTPTests.test_only_owner_can_cancel_and_slot_can_be_booked_again) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 6.339s
+
+OK
+
+全套运行摘要
+python -B -X utf8 -m unittest discover -s tests -v
+----------------------------------------------------------------------
+Ran 12 tests in 13.505s
+
+OK
+
+2026-12-02  抢订刷新、维护选时与备注长度修复后的服务端回归
+执行方为 Codex。Windows，Python 3.12.14，SQLite 3.53.1。本机 HTTP 与独立临时磁盘数据库。
+python -B -X utf8 -m unittest discover -s tests -v
+test_booking_reason_is_optional_and_limited_after_trimming ... ok
+test_maintenance_requires_bounded_reason_and_valid_schedule ... ok
+以上两个用例在原有空白、中文边界与时间断言中增加了非 BMP 字符：
+普通预约、维护各提交去首尾全角空格后 200 个非 BMP 符号，均返回 201 且原文完整保存。
+普通预约、维护各提交 201 个同类符号，均返回 400。
+同一轮的并发、冲突、权限、停用与历史、交班、初始化和其他原有用例均通过。
+----------------------------------------------------------------------
+Ran 12 tests in 11.740s
+
+OK
+
+2026-12-02  D-031  修复切日错订后的全量 HTTP 与初始化回归
+Codex 在独立临时数据库执行 python -B -X utf8 -m unittest discover -s tests -v。
+Ran 12 tests in 12.185s
+OK
+本次切日操作、模拟 503 和按编号核对新旧日程的结果见同目录 browser-tests.txt。

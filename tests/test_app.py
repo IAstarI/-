@@ -49,9 +49,11 @@ class BookingHTTPTests(unittest.TestCase):
             output = json.loads(raw_body) if "application/json" in response.getheader("Content-Type", "") else raw_body
             return response.status, output, dict(response.getheaders())
 
-    def login(self, username):
+    def login(self, username, password=None):
+        if password is None:
+            password = DEMO_PASSWORDS[username]
         status, payload, headers = self.request(
-            "POST", "/api/login", body={"username": username, "password": DEMO_PASSWORDS[username]}
+            "POST", "/api/login", body={"username": username, "password": password}
         )
         self.assertEqual(status, 200, payload)
         self.assertEqual(set(payload["user"]), {"id", "name", "role"})
@@ -153,6 +155,7 @@ class BookingHTTPTests(unittest.TestCase):
         admin = self.login("admin")
         schedule = f"/api/schedule?date={self.day}"
         for body in ({**self.booking(), "reason": "   "}, {**self.booking(), "reason": "长" * 201},
+                     {**self.booking(), "reason": "🔧" * 201},
                      self.booking("08:30")):
             with self.subTest(body=body):
                 self.assert_error(self.request("POST", "/api/maintenance", body=body, cookie=admin), 400)
@@ -163,6 +166,12 @@ class BookingHTTPTests(unittest.TestCase):
         entries = self.request("GET", schedule, cookie=admin)[1]
         self.assertEqual([(entry["id"], entry["kind"], entry["reason"]) for entry in entries],
                          [(record["id"], "maintenance", "校准仪器")])
+        reason = "🔧" * 200
+        status, other, _ = self.request("POST", "/api/maintenance", body={
+            **self.booking(equipment_id=5), "reason": "　" + reason + "　",
+        }, cookie=admin)
+        self.assertEqual(status, 201, other)
+        self.assertEqual(other["reason"], reason)
 
     def test_equipment_lifecycle_and_maintenance_cancellation(self):
         admin = self.login("admin")
@@ -189,7 +198,13 @@ class BookingHTTPTests(unittest.TestCase):
         with patch.object(db, "now_text", return_value=event["start"]):
             self.assert_error(self.request("POST", cancel, cookie=admin), 409)
             self.assert_error(self.request("PATCH", change, body={"active": False}, cookie=admin), 409)
-        self.assertEqual(self.request("POST", cancel, cookie=admin)[1]["status"], "cancelled")
+        relief_password = "relief-admin-test-password"
+        with closing(db.connect(self.data_path)) as connection:
+            db.add_user(connection, "relief_admin", "接班管理员", "admin", relief_password)
+        relief_admin = self.login("relief_admin", relief_password)
+        status, cancelled, _ = self.request("POST", cancel, cookie=relief_admin)
+        self.assertEqual(status, 200, cancelled)
+        self.assertEqual(cancelled, {**event, "status": "cancelled"})
         self.assert_error(self.request("POST", cancel, cookie=admin), 409)
         self.assertEqual(self.request("GET", f"/api/schedule?date={self.day}", cookie=member)[1], [])
         self.assertEqual(self.request("PATCH", change, body={"active": False}, cookie=admin)[1]["active"], False)
@@ -248,6 +263,50 @@ class BookingHTTPTests(unittest.TestCase):
             rows = connection.execute("SELECT status FROM events WHERE equipment_id = ? AND start = ?",
                                       (entry["equipment_id"], entry["start"])).fetchall()
         self.assertEqual([row["status"] for row in rows], ["confirmed"])
+
+    def test_archived_equipment_is_hidden_from_member_schedule_but_keeps_history(self):
+        member, admin = self.login("member"), self.login("admin")
+        body = self.booking("10:00", "10:30")
+        status, event, _ = self.request("POST", "/api/bookings", body=body, cookie=member)
+        self.assertEqual(status, 201, event)
+        day_schedule = f"/api/schedule?date={self.day}"
+        before = self.request("GET", day_schedule, cookie=member)[1]
+        self.assertEqual([row["id"] for row in before], [event["id"]])
+
+        equipment = f"/api/equipment/{event['equipment_id']}"
+        with patch.object(db, "now_text", return_value=f"{self.day}T10:31"):
+            status, archived, _ = self.request("PATCH", equipment, body={"active": False}, cookie=admin)
+            self.assertEqual(status, 200, archived)
+            self.assertIs(archived["active"], False)
+            self.assertEqual(self.request("GET", day_schedule, cookie=member)[:2], (200, []))
+            self.assertEqual(self.request("GET", day_schedule, cookie=admin)[:2], (200, before))
+            self.assertIn(event, self.request("GET", "/api/bookings?scope=mine", cookie=member)[1])
+            self.assertIn(event, self.request("GET", "/api/bookings?scope=all", cookie=admin)[1])
+
+            status, enabled, _ = self.request("PATCH", equipment, body={"active": True}, cookie=admin)
+            self.assertEqual(status, 200, enabled)
+            self.assertEqual(self.request("GET", day_schedule, cookie=member)[:2], (200, before))
+
+    def test_booking_reason_is_optional_and_limited_after_trimming(self):
+        member = self.login("member")
+        allowed = (
+            ("10:00", "10:30", "", ""),
+            ("10:30", "11:00", "  测量传感器  ", "测量传感器"),
+            ("11:00", "11:30", " " + "测" * 200 + " ", "测" * 200),
+            ("12:00", "12:30", "　" + "🔬" * 200 + "　", "🔬" * 200),
+        )
+        for start, end, supplied, expected in allowed:
+            with self.subTest(start=start):
+                body = {**self.booking(start, end), "reason": supplied}
+                status, event, _ = self.request("POST", "/api/bookings", body=body, cookie=member)
+                self.assertEqual(status, 201, event)
+                self.assertEqual(event["reason"], expected)
+        personal = "/api/bookings?scope=mine"
+        before = self.request("GET", personal, cookie=member)[1]
+        for symbol in ("测", "🔬"):
+            too_long = {**self.booking("11:30", "12:00"), "reason": symbol * 201}
+            self.assert_error(self.request("POST", "/api/bookings", body=too_long, cookie=member), 400)
+        self.assertEqual(self.request("GET", personal, cookie=member)[1], before)
 
 
 class InitializationTests(unittest.TestCase):

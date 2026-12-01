@@ -21,6 +21,7 @@ const state = {
   revision: 0,
 };
 let editorAction;
+let handleEditorConflict;
 
 function chinaNow() {
   return new Date(Date.now() + 8 * 60 * 60 * 1_000).toISOString().slice(0, 19);
@@ -82,9 +83,15 @@ async function request(path, method = 'GET', data) {
   const response = await fetch(`/api${path}`, options);
   const result = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(result?.error || `请求失败（${response.status}）`);
+    const error = new Error(result?.error || `请求失败（${response.status}）`);
+    error.status = response.status;
+    throw error;
   }
   return result;
+}
+
+function readSchedule(date) {
+  return request(`/schedule?date=${encodeURIComponent(date)}`);
 }
 
 function setSession(session) {
@@ -119,9 +126,9 @@ const viewInfo = {
   admin: ['器材管理', '管理器材状态、安排维护，并查看全部预约。'],
 };
 
-function showView(view) {
+function showView(view, conflict = null) {
   state.view = view;
-  notify('');
+  notify(conflict?.message || '', Boolean(conflict));
   for (const item of navigation) {
     item.toggleAttribute('aria-current', item.dataset.view === view);
     if (item.dataset.view === view) item.setAttribute('aria-current', 'page');
@@ -132,20 +139,28 @@ function showView(view) {
   byId('page-actions').replaceChildren();
   if (view === 'admin') byId('page-actions').append(button('＋ 新增器材', openEquipmentEditor, 'primary'));
   content.replaceChildren();
-  refresh();
+  refresh(conflict);
 }
 
-async function refresh() {
+async function refresh(conflict = null) {
   const revision = ++state.revision;
   const { view, date } = state;
   content.setAttribute('aria-busy', 'true');
+  const oldSchedule = content.querySelector('.schedule-scroll');
+  if (oldSchedule) {
+    oldSchedule.inert = true;
+    content.querySelector('.schedule-foot').textContent = `正在加载 ${date} 的日程，暂时无法选择时段。`;
+  }
   if (!content.childElementCount) content.replaceChildren(element('p', { className: 'loading' }, '正在加载…'));
   try {
     if (view === 'schedule') {
       const [equipment, schedule] = await Promise.all([
-        request('/equipment'), request(`/schedule?date=${encodeURIComponent(date)}`),
+        request('/equipment'), readSchedule(date),
       ]);
-      if (revision === state.revision) renderSchedule(equipment, schedule, date);
+      if (revision === state.revision) {
+        renderSchedule(equipment, schedule, date);
+        if (conflict) notify(`${conflict.message} 日程已刷新，${conflict.nextStep}`, true);
+      }
     } else if (view === 'mine') {
       const bookings = await request('/bookings?scope=mine');
       if (revision === state.revision) content.replaceChildren(bookingsPanel(bookings, '我的记录', true));
@@ -157,18 +172,19 @@ async function refresh() {
     }
   } catch (error) {
     if (revision !== state.revision) return;
-    notify(error.message, true);
-    content.replaceChildren(element('div', { className: 'panel empty' }, button('重新加载', refresh)));
+    notify(conflict ? `${conflict.message} ${error.message}` : error.message, true);
+    const retry = button('重新加载', () => {
+      notify(conflict?.message || '', Boolean(conflict));
+      refresh(conflict);
+    });
+    if (oldSchedule) {
+      content.querySelector('.schedule-foot').replaceChildren(`${date} 的日程未能加载。 `, retry);
+    } else {
+      content.replaceChildren(element('div', { className: 'panel empty' }, retry));
+    }
   } finally {
     if (revision === state.revision) content.setAttribute('aria-busy', 'false');
   }
-}
-
-function showDate(date) {
-  if (!validDay(date) || state.date === date) return;
-  state.date = date;
-  notify('');
-  refresh();
 }
 
 function renderSchedule(equipment, schedule, date) {
@@ -179,20 +195,25 @@ function renderSchedule(equipment, schedule, date) {
   if (!categories.includes(state.category)) state.category = '';
   const category = selectMenu('category-filter', [['', '所有类别'], ...categories.map((value) => [value, value])]);
   category.value = state.category;
-  const previous = button('‹', () => showDate(changeDay(date, -1)), 'icon');
-  const next = button('›', () => showDate(changeDay(date, 1)), 'icon');
+  const previous = button('‹', () => showDate(changeDay(state.date, -1)), 'icon');
+  const next = button('›', () => showDate(changeDay(state.date, 1)), 'icon');
   previous.setAttribute('aria-label', '前一天');
   next.setAttribute('aria-label', '后一天');
   const dateInput = element('input', { type: 'date', value: date, min: '0001-01-01', max: '9999-12-31' });
   dateInput.setAttribute('aria-label', '选择预约日期');
-  dateInput.onchange = () => {
-    if (!validDay(dateInput.value)) {
-      dateInput.value = date;
+  function showDate(nextDate) {
+    if (!validDay(nextDate)) {
+      dateInput.value = state.date;
       notify('请输入有效的预约日期。', true);
       return;
     }
-    showDate(dateInput.value);
-  };
+    if (nextDate === state.date) return;
+    state.date = nextDate;
+    dateInput.value = nextDate;
+    notify('');
+    refresh();
+  }
+  dateInput.onchange = () => showDate(dateInput.value);
   const scroll = element('div', { className: 'schedule-scroll', tabIndex: 0 });
   scroll.setAttribute('role', 'region');
   scroll.setAttribute('aria-label', '器材半小时日程，可横向滚动');
@@ -255,7 +276,7 @@ function scheduleGrid(equipment, schedule, date) {
       if (record) {
         const isMaintenance = record.kind === 'maintenance';
         const status = isMaintenance ? '维护' : '占用';
-        const detail = [span, status, record.owner, record.reason].filter(Boolean).join(' · ');
+        const detail = [span, status, `编号 #${record.id}`, record.owner, record.reason].filter(Boolean).join(' · ');
         slot = element('div', { className: `slot ${isMaintenance ? 'is-maintenance' : 'is-booked'}`, title: detail }, status);
         slot.setAttribute('aria-label', detail);
       } else if (isWeekend || start <= now) {
@@ -296,7 +317,7 @@ function bookingsPanel(bookings, title, own) {
     const cancel = mayCancel ? button(isMaintenance ? '取消维护' : '取消预约', () => confirmCancel(record), 'danger') : null;
     list.append(element('li', {}, element('div', { className: 'record' },
       element('div', { className: 'record-title' }, element('strong', {}, record.equipment_name || '器材'), tag),
-      element('p', {}, [time, own ? null : record.owner, record.reason].filter(Boolean).join(' · ')),
+      element('p', {}, [`编号 #${record.id}`, time, own ? null : record.owner, record.reason].filter(Boolean).join(' · ')),
     ), cancel));
   }
   return panel(title, `${bookings.length} 条记录`, bookings.length ? list : element('p', { className: 'empty' }, '暂无记录。'));
@@ -318,8 +339,9 @@ function renderAdmin(equipment, bookings) {
     equipment.length ? list : element('p', { className: 'empty' }, '暂无器材。')), bookingsPanel(bookings, '全部预约和维护', false));
 }
 
-function openEditor(title, submitLabel, fields, action) {
+function openEditor(title, submitLabel, fields, action, onConflict = null) {
   editorAction = action;
+  handleEditorConflict = onConflict;
   warning(byId('editor-error'), '');
   byId('editor-title').textContent = title;
   submitEditor.textContent = submitLabel;
@@ -340,57 +362,97 @@ function openTimeEditor(equipment, date, initialStart, records = []) {
   startInput.required = true;
   endInput.required = true;
   const reason = element('textarea', {
-    id: 'interval-reason', rows: 3, maxLength: 200, required: isMaintenance,
+    id: 'interval-reason', rows: 3, required: isMaintenance,
   });
+  const retryAvailability = button('重新读取可用时段', loadMaintenanceSchedule);
+  retryAvailability.hidden = true;
+  let loadRevision = 0;
 
   function updateEnd() {
     const previous = endInput.value;
     const startIndex = halfHour.indexOf(startInput.value);
     const maxSlots = isMaintenance ? halfHour.length : 4;
-    const nextStarts = halfHour.slice(startIndex + 1, startIndex + 1 + maxSlots);
+    const nextStarts = startIndex < 0 ? [] : halfHour.slice(startIndex + 1, startIndex + 1 + maxSlots);
     const intervals = nextStarts.filter((time) => !records.some((entry) =>
       entry.start < `${dateInput.value}T${time}` && entry.end > `${dateInput.value}T${startInput.value}`));
     endInput.replaceChildren(...intervals.map((time) => element('option', { value: time }, time)));
     if (intervals.includes(previous)) endInput.value = previous;
+    endInput.disabled = !endInput.value;
     submitEditor.disabled = !startInput.value || !endInput.value;
   }
 
   function updateStart() {
     const now = chinaNow();
     const date = dateInput.value;
-    const isOpen = isWorkday(date);
-    const starts = isOpen ? halfHour.slice(0, -1).filter((time, index) => {
+    const starts = halfHour.slice(0, -1).filter((time, index) => {
       const start = `${date}T${time}`;
       const next = `${date}T${halfHour[index + 1]}`;
       return start > now && !records.some((entry) => entry.start < next && entry.end > start);
-    }) : [];
+    });
     startInput.replaceChildren(...starts.map((time) => element('option', { value: time }, time)));
     if (starts.includes(initialStart)) startInput.value = initialStart;
+    startInput.disabled = !startInput.value;
     updateEnd();
-    if (!date) warning(byId('editor-error'), '请选择日期。');
-    else if (!isOpen) warning(byId('editor-error'), '周末暂停维护，请选择工作日。');
-    else if (!starts.length) warning(byId('editor-error'), '当天已无可选择的开始时间，请选择其他日期。');
-    else warning(byId('editor-error'), '');
+    warning(byId('editor-error'), starts.length ? '' : '当天已无可选择的开始时间，请选择其他日期。');
+  }
+
+  async function loadMaintenanceSchedule() {
+    const revision = ++loadRevision;
+    const day = dateInput.value;
+    // A date change or a new dialog can overtake an outstanding response.
+    const stillOpen = () => revision === loadRevision && dateInput.value === day && editor.open && editorFields.contains(dateInput);
+    retryAvailability.hidden = true;
+    startInput.replaceChildren();
+    startInput.disabled = true;
+    updateEnd();
+    if (!validDay(day) || !dateInput.validity.valid) {
+      warning(byId('editor-error'), '请选择今天或以后的有效日期。');
+      return;
+    }
+    if (!isWorkday(day)) {
+      warning(byId('editor-error'), '周末暂停维护，请选择工作日。');
+      return;
+    }
+    warning(byId('editor-error'), '正在读取可用时段…');
+    try {
+      const schedule = await readSchedule(day);
+      if (!stillOpen()) return;
+      records = schedule.filter((entry) => entry.equipment_id === equipment.id && active(entry));
+      updateStart();
+    } catch (error) {
+      if (!stillOpen()) return;
+      warning(byId('editor-error'), `未能读取当天日程。${error.message}`);
+      retryAvailability.hidden = false;
+    }
   }
 
   startInput.onchange = updateEnd;
-  dateInput.onchange = updateStart;
+  dateInput.onchange = loadMaintenanceSchedule;
   const action = isMaintenance ? '安排维护' : '预约器材';
   openEditor(action, isMaintenance ? '确认维护' : '确认预约', [
     element('p', {}, `${equipment.name} · ${equipment.location}`),
     field('日期（北京时间）', dateInput),
     element('div', { className: 'paired-fields' }, field('开始', startInput), field('结束', endInput)),
+    retryAvailability,
     field(isMaintenance ? '维护原因' : '预约备注（可选）', reason),
   ], async () => {
+    // Python str.strip() also treats U+001C–U+001F as whitespace.
+    const note = reason.value.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu, '');
+    if (isMaintenance && !note) throw new Error('请填写维护原因。');
+    if (Array.from(note).length > 200) throw new Error('去除首尾空白后最多可输入 200 个字符。');
     await request(isMaintenance ? '/maintenance' : '/bookings', 'POST', {
       equipment_id: equipment.id,
       start: `${dateInput.value}T${startInput.value}`,
       end: `${dateInput.value}T${endInput.value}`,
-      reason: reason.value.trim(),
+      reason: note,
     });
     return isMaintenance ? '维护已安排。' : '预约成功。';
+  }, (message) => {
+    state.date = dateInput.value;
+    showView('schedule', { message, nextStep: isMaintenance ? '请回到器材管理重新安排维护。' : '请重新选择可用时段。' });
   });
-  updateStart();
+  if (isMaintenance) loadMaintenanceSchedule();
+  else updateStart();
 }
 
 function confirmCancel(record) {
@@ -426,7 +488,9 @@ function openEquipmentEditor() {
 
 editorForm.onsubmit = async (event) => {
   event.preventDefault();
+  if (submitEditor.disabled) return;
   submitEditor.disabled = true;
+  editorFields.inert = true;
   const dismissButtons = [byId('close-editor'), byId('cancel-editor')];
   dismissButtons.forEach((item) => { item.disabled = true; });
   warning(byId('editor-error'), '');
@@ -436,8 +500,14 @@ editorForm.onsubmit = async (event) => {
     notify(message);
     refresh();
   } catch (error) {
-    warning(byId('editor-error'), error.message);
+    if (error.status === 409 && handleEditorConflict) {
+      editor.close();
+      handleEditorConflict(error.message);
+    } else {
+      warning(byId('editor-error'), error.message);
+    }
   } finally {
+    editorFields.inert = false;
     submitEditor.disabled = false;
     dismissButtons.forEach((item) => { item.disabled = false; });
   }
